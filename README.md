@@ -1,2 +1,2 @@
-# Face-recognition-student-system-
-A Python and OpenCV-based Biometric Student Management System that detects and verifies faces in real time to fetch student details (Name, Roll No, Marks, and Result) from a persistent JSON database.
+﻿# AI Career Co-Pilot
+Smart AI Resume & ATS Analyzer built with Flask and TiDB Cloud.
