@@ -1,0 +1,42 @@
+﻿{% extends "base.html" %}
+{% block content %}
+<div class="auth-wrapper">
+    <div class="auth-banner">
+        <div>
+            <span style="background:rgba(255,255,255,0.15); padding:6px 14px; border-radius:20px; font-size:12px; font-weight:700;">✨ AI-POWERED CAREER SUITE</span>
+            <h2 style="margin-top:20px;">Land Your Dream Tech Job Faster.</h2>
+            <p>Beat the ATS filters with instant resume scoring, skill-gap analysis, and tailored cover letters.</p>
+            <ul class="feature-list">
+                <li>✅ Instant ATS Compatibility Score</li>
+                <li>✅ Job Description Keyword Matching</li>
+                <li>✅ 6-Week Personalized Learning Roadmap</li>
+                <li>✅ 1-Click AI Cover Letter Generator</li>
+            </ul>
+        </div>
+        <div style="font-size:13px; color:#94a3b8;">Trusted by aspiring developers & engineers.</div>
+    </div>
+    <div class="auth-form-side">
+        <h3>Welcome Back 👋</h3>
+        <p class="subtext">Sign in to access your career dashboard</p>
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        <form method="POST">
+            <div class="form-group">
+                <label>Email Address</label>
+                <input type="email" name="email" placeholder="name@example.com" required>
+            </div>
+            <div class="form-group">
+                <label>Password</label>
+                <input type="password" name="password" placeholder="••••••••" required>
+            </div>
+            <button type="submit" class="btn-primary">Sign In →</button>
+        </form>
+        <p class="switch-auth">Don't have an account? <a href="/signup">Create free account</a></p>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,41 @@
+﻿{% extends "base.html" %}
+{% block content %}
+<div class="auth-wrapper">
+    <div class="auth-banner">
+        <div>
+            <span style="background:rgba(255,255,255,0.15); padding:6px 14px; border-radius:20px; font-size:12px; font-weight:700;">🚀 FREE FOREVER TIER</span>
+            <h2 style="margin-top:20px;">Turn Your Resume Into an Interview Magnet.</h2>
+            <p>Join thousands of developers optimizing their resumes with enterprise-grade AI insights.</p>
+            <ul class="feature-list">
+                <li>🎯 Role-Specific Technical Questions</li>
+                <li>📊 Cloud History & Report Tracking</li>
+                <li>🖨️ Export Clean PDF Career Reports</li>
+            </ul>
+        </div>
+        <div style="font-size:13px; color:#94a3b8;">Secured with TiDB Cloud & Werkzeug Encryption.</div>
+    </div>
+    <div class="auth-form-side">
+        <h3>Create Account ✨</h3>
+        <p class="subtext">Get started in less than 30 seconds</p>
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        <form method="POST">
+            <div class="form-group">
+                <label>Email Address</label>
+                <input type="email" name="email" placeholder="name@example.com" required>
+            </div>
+            <div class="form-group">
+                <label>Create Password</label>
+                <input type="password" name="password" placeholder="Min 6 characters" minlength="6" required>
+            </div>
+            <button type="submit" class="btn-primary">Create Account →</button>
+        </form>
+        <p class="switch-auth">Already have an account? <a href="/login">Sign in</a></p>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,12 @@
+{
+    "ayush yadav": {
+        "roll": "14",
+        "marks": 77.0,
+        "status": "PASS"
+    },
+    "dimple": {
+        "roll": "11",
+        "marks": 65.0,
+        "status": "PASS"
+    }
+}

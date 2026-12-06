@@ -1,0 +1,109 @@
+﻿from flask import Flask, render_template, request, redirect, session, flash
+from werkzeug.security import generate_password_hash, check_password_hash
+from db import Base, engine, SessionLocal
+import models
+from Ai import analyze_resume
+import PyPDF2
+import docx
+import json
+
+app = Flask(__name__)
+app.secret_key = "Ayush@25665"
+Base.metadata.create_all(bind=engine)
+
+@app.route("/")
+def home():
+    return redirect("/dashboard" if "user" in session else "/login")
+
+@app.route("/signup", methods=["GET", "POST"])
+def signup():
+    db = SessionLocal()
+    if request.method == "POST":
+        email = request.form.get("email")
+        password = request.form.get("password")
+        if db.query(models.User).filter_by(email=email).first():
+            flash("Account already exists. Please login.", "error")
+            return redirect("/signup")
+        db.add(models.User(email=email, password=generate_password_hash(password)))
+        db.commit()
+        flash("Account created! Please login.", "success")
+        return redirect("/login")
+    return render_template("signup.html")
+
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    db = SessionLocal()
+    if request.method == "POST":
+        email = request.form.get("email")
+        password = request.form.get("password")
+        user = db.query(models.User).filter_by(email=email).first()
+        if user and (check_password_hash(user.password, password) or user.password == password):
+            session["user"] = user.email
+            return redirect("/dashboard")
+        flash("Invalid email or password.", "error")
+        return redirect("/login")
+    return render_template("login.html")
+
+@app.route("/dashboard", methods=["GET", "POST"])
+def dashboard():
+    if "user" not in session:
+        return redirect("/login")
+    result = None
+    if request.method == "POST":
+        user_goal = request.form.get("role")
+        job_desc = request.form.get("job_desc", "")
+        resume_text = request.form.get("resume")
+        file = request.files.get("file")
+
+        if file and file.filename != "":
+            if file.filename.endswith(".pdf"):
+                try:
+                    reader = PyPDF2.PdfReader(file)
+                    resume_text = "".join([page.extract_text() or "" for page in reader.pages])
+                except Exception as e:
+                    result = {"error": f"PDF error: {str(e)}"}
+            elif file.filename.endswith(".docx"):
+                try:
+                    doc = docx.Document(file)
+                    resume_text = "\n".join([p.text for p in doc.paragraphs])
+                except Exception as e:
+                    result = {"error": f"DOCX error: {str(e)}"}
+
+        if resume_text and user_goal:
+            try:
+                result = analyze_resume(resume_text, user_goal, job_desc)
+                db = SessionLocal()
+                user = db.query(models.User).filter_by(email=session["user"]).first()
+                if user:
+                    db.add(models.Report(user_id=user.id, resume_text=resume_text, result=json.dumps(result)))
+                    db.commit()
+            except Exception as e:
+                result = {"error": f"AI Error: {str(e)}"}
+        elif not result:
+            result = {"error": "Please upload a file or paste your resume text."}
+
+    return render_template("dashboard.html", user=session["user"], result=result)
+
+@app.route("/history")
+def history():
+    if "user" not in session:
+        return redirect("/login")
+    db = SessionLocal()
+    user = db.query(models.User).filter_by(email=session["user"]).first()
+    reports = db.query(models.Report).filter_by(user_id=user.id).order_by(models.Report.id.desc()).all() if user else []
+    past_reports = []
+    for r in reports:
+        try:
+            parsed = json.loads(r.result)
+        except Exception:
+            parsed = {}
+        past_reports.append({"resume": r.resume_text, "result": parsed})
+    return render_template("history.html", reports=past_reports)
+
+@app.route("/logout")
+def logout():
+    session.pop("user", None)
+    return redirect("/login")
+
+if __name__ == "__main__":
+    app.run(debug=True)

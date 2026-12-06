@@ -1,0 +1,32 @@
+﻿{% extends "base.html" %}
+{% block content %}
+<div style="margin-bottom:24px;">
+    <h2 style="font-size:26px; font-weight:800;">🕒 Past Resume Evaluations</h2>
+    <p class="subtext">Review your previous ATS scores, roadmaps, and generated cover letters.</p>
+</div>
+{% for r in reports %}
+<div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #e2e8f0; padding-bottom:14px; margin-bottom:16px;">
+        <span style="background:#eef2ff; color:#4f46e5; padding:6px 14px; border-radius:20px; font-weight:800; font-size:14px;">ATS Score: {{ r.result.get('score', 'N/A') }}%</span>
+        <span style="font-size:13px; color:#64748b;">"{{ r.resume[:80] }}..."</span>
+    </div>
+    {% if r.result.get('summary') %}<p style="margin-bottom:16px; color:#334155;"><strong>Summary:</strong> {{ r.result.get('summary') }}</p>{% endif %}
+    <div class="grid-2">
+        <div>
+            <h4 style="margin-bottom:8px; font-size:14px;">✅ Matched Skills</h4>
+            {% for s in r.result.get('skills', []) %}<span class="badge badge-green">{{ s }}</span>{% endfor %}
+        </div>
+        <div>
+            <h4 style="margin-bottom:8px; font-size:14px;">⚠️ Missing Skills</h4>
+            {% for m in r.result.get('missing_skills', []) %}<span class="badge badge-red">{{ m }}</span>{% endfor %}
+        </div>
+    </div>
+</div>
+{% else %}
+<div class="card" style="text-align:center; padding:48px;">
+    <h3>No Evaluations Yet</h3>
+    <p class="subtext">Upload your first resume on the Analyzer dashboard to see your history here.</p>
+    <a href="/dashboard" class="btn-primary" style="display:inline-block; width:auto; text-decoration:none;">Go to Analyzer →</a>
+</div>
+{% endfor %}
+{% endblock %}
