@@ -105,5 +105,11 @@ def logout():
     session.pop("user", None)
     return redirect("/login")
 
+
+@app.route('/google26d901879b7be086.html')
+def google_verify():
+    return 'google-site-verification: google26d901879b7be086.html'
+
 if __name__ == "__main__":
     app.run(debug=True)
+
