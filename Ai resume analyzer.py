@@ -110,6 +110,22 @@ def logout():
 def google_verify():
     return 'google-site-verification: google26d901879b7be086.html'
 
+
+@app.route('/robots.txt')
+def robots():
+    return "User-agent: *\nAllow: /\nSitemap: https://onrender.com", 200, {'Content-Type': 'text/plain'}
+
+@app.route('/sitemap.xml')
+def sitemap():
+    xml = '''<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://sitemaps.org">
+  <url><loc>https://onrender.com</loc></url>
+  <url><loc>https://onrender.com</loc></url>
+  <url><loc>https://onrender.com</loc></url>
+</urlset>'''
+    return xml, 200, {'Content-Type': 'application/xml'}
+
 if __name__ == "__main__":
     app.run(debug=True)
+
 
