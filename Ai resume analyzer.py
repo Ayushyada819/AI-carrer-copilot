@@ -26,6 +26,37 @@ def signup():
             return redirect("/signup")
         db.add(models.User(email=email, password=generate_password_hash(password)))
         db.commit()
+
+# 1. Ai resume analyzer.py को /report रूट के साथ पूरा अपडेट करें
+@'
+from flask import Flask, render_template, request, redirect, session, flash, jsonify
+from werkzeug.security import generate_password_hash, check_password_hash
+from db import Base, engine, SessionLocal
+import models
+from Ai import analyze_resume, chat_with_ai
+import PyPDF2
+import docx
+import json
+
+app = Flask(__name__)
+app.secret_key = "Ayush@25665"
+Base.metadata.create_all(bind=engine)
+
+@app.route("/")
+def home():
+    return redirect("/dashboard" if "user" in session else "/login")
+
+@app.route("/signup", methods=["GET", "POST"])
+def signup():
+    db = SessionLocal()
+    if request.method == "POST":
+        email = request.form.get("email")
+        password = request.form.get("password")
+        if db.query(models.User).filter_by(email=email).first():
+            flash("Account already exists. Please login.", "error")
+            return redirect("/signup")
+        db.add(models.User(email=email, password=generate_password_hash(password)))
+        db.commit()
         flash("Account created! Please login.", "success")
         return redirect("/login")
     return render_template("signup.html")
@@ -48,7 +79,6 @@ def login():
 def dashboard():
     if "user" not in session:
         return redirect("/login")
-    result = None
     if request.method == "POST":
         user_goal = request.form.get("role")
         job_desc = request.form.get("job_desc", "")
@@ -62,13 +92,15 @@ def dashboard():
                     reader = PyPDF2.PdfReader(file)
                     resume_text = "".join([page.extract_text() or "" for page in reader.pages])
                 except Exception as e:
-                    result = {"error": f"PDF error: {str(e)}"}
+                    flash(f"PDF error: {str(e)}", "error")
+                    return redirect("/dashboard")
             elif file.filename.endswith(".docx"):
                 try:
                     doc = docx.Document(file)
                     resume_text = "\n".join([p.text for p in doc.paragraphs])
                 except Exception as e:
-                    result = {"error": f"DOCX error: {str(e)}"}
+                    flash(f"DOCX error: {str(e)}", "error")
+                    return redirect("/dashboard")
 
         if resume_text and user_goal:
             try:
@@ -79,19 +111,34 @@ def dashboard():
                 db = SessionLocal()
                 user = db.query(models.User).filter_by(email=session["user"]).first()
                 if user:
-                    db.add(models.Report(user_id=user.id, resume_text=resume_text, result=json.dumps(result)))
+                    report = models.Report(user_id=user.id, resume_text=resume_text, result=json.dumps(result))
+                    db.add(report)
                     db.commit()
+                    return redirect(f"/report/{report.id}")
             except Exception as e:
-                result = {"error": f"AI Error: {str(e)}"}
-        elif not result:
-            result = {"error": "Please upload a file or paste your resume text."}
+                flash(f"AI Error: {str(e)}", "error")
+                return redirect("/dashboard")
+        else:
+            flash("Please upload a file or paste your resume text.", "error")
+            return redirect("/dashboard")
 
-    return render_template("dashboard.html", user=session["user"], result=result)
+    return render_template("dashboard.html", user=session["user"])
+
+@app.route("/report/<int:report_id>")
+def view_report(report_id):
+    if "user" not in session:
+        return redirect("/login")
+    db = SessionLocal()
+    report = db.query(models.Report).filter_by(id=report_id).first()
+    if not report:
+        return redirect("/dashboard")
+    parsed = json.loads(report.result)
+    return render_template("report.html", result=parsed, role=session.get("last_role", "Target Role"))
 
 @app.route("/chat", methods=["POST"])
 def chat():
     if "user" not in session:
-        return jsonify({"reply": "Session expired. Please refresh and login again."})
+        return jsonify({"reply": "Session expired. Please login again."})
     try:
         data = request.get_json()
         msg = data.get("message", "")
@@ -116,7 +163,7 @@ def history():
             parsed = json.loads(r.result)
         except Exception:
             parsed = {}
-        past_reports.append({"resume": r.resume_text, "result": parsed})
+        past_reports.append({"id": r.id, "resume": r.resume_text, "result": parsed})
     return render_template("history.html", reports=past_reports)
 
 @app.route("/logout")
@@ -136,7 +183,7 @@ def robots():
 def sitemap():
     xml = '''<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://sitemaps.org">
-  <url><loc>https://ai-carrer-copilot-3bsy.onrender.com/</loc></url>
+  <url><loc>https://onrender.com</loc></url>
   <url><loc>https://onrender.com</loc></url>
   <url><loc>https://onrender.com</loc></url>
 </urlset>'''
@@ -144,4 +191,3 @@ def sitemap():
 
 if __name__ == "__main__":
     app.run(debug=True)
-

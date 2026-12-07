@@ -1,0 +1,101 @@
+﻿{% extends "base.html" %}
+{% block content %}
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:24px; flex-wrap:wrap; gap:12px;">
+    <div>
+        <a href="/dashboard" class="btn-secondary" style="text-decoration:none; display:inline-block; margin-bottom:10px;">← Analyze Another Resume</a>
+        <h2 style="font-size:28px; font-weight:800;">📊 AI Career Evaluation Report</h2>
+        <p class="subtext" style="margin-bottom:0;">Target Role: <strong style="color:#38bdf8;">{{ role }}</strong></p>
+    </div>
+    <button onclick="window.print()" class="btn-secondary">🖨️ Export / Print PDF</button>
+</div>
+
+<div class="card">
+    <div class="score-hero">
+        <div class="circular-chart" style="--score: {{ result.get('score', 75) }};">
+            <div class="circular-inner">
+                <span>{{ result.get('score', 75) }}%</span>
+                <small>ATS Score</small>
+            </div>
+        </div>
+        <div>
+            <span style="background:rgba(34,211,238,0.15); color:#22d3ee; padding:4px 12px; border-radius:20px; font-size:12px; font-weight:700;">AI Evaluation Complete</span>
+            <h3 style="margin-top:10px; margin-bottom:8px;">Executive Profile Summary</h3>
+            <p style="font-size:15px;">{{ result.get('summary', '') }}</p>
+        </div>
+    </div>
+</div>
+
+<div class="grid-2">
+    <div class="card">
+        <h3>✅ Matched Strengths & Skills</h3>
+        <div>{% for s in result.get('skills', []) %}<span class="badge badge-green">✓ {{ s }}</span>{% endfor %}</div>
+    </div>
+    <div class="card">
+        <h3>⚠️ Missing Keywords to Add</h3>
+        <div>{% for m in result.get('missing_skills', []) %}<span class="badge badge-red">+ {{ m }}</span>{% endfor %}</div>
+    </div>
+</div>
+
+{% if result.get('rewritten_bullets') %}
+<div class="card">
+    <h3>🪄 AI Bullet-Point Rewriter (Before → After)</h3>
+    <ul class="styled-list">{% for b in result.get('rewritten_bullets', []) %}<li>{{ b }}</li>{% endfor %}</ul>
+</div>
+{% endif %}
+
+<div class="grid-2">
+    <div class="card">
+        <h3>🗺️ 6-Week Actionable Roadmap</h3>
+        <ul class="styled-list">{% for r in result.get('roadmap', []) %}<li>{{ r }}</li>{% endfor %}</ul>
+    </div>
+    <div class="card">
+        <h3>🎯 Likely Technical Interview Questions</h3>
+        <ul class="styled-list">{% for q in result.get('interview_questions', []) %}<li>{{ q }}</li>{% endfor %}</ul>
+    </div>
+</div>
+
+{% if result.get('cover_letter') %}
+<div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+        <h3 style="margin:0;">✉️ Tailored AI Cover Letter</h3>
+        <button type="button" class="btn-secondary" onclick="navigator.clipboard.writeText(document.getElementById('cl').innerText); this.innerText='✅ Copied!';">📋 Copy Letter</button>
+    </div>
+    <pre id="cl" style="white-space:pre-wrap; font-family:inherit; background:rgba(3,7,18,0.85); padding:18px; border-radius:12px; border:1px solid rgba(255,255,255,0.08);">{{ result.get('cover_letter') }}</pre>
+</div>
+{% endif %}
+
+<div class="card" style="border: 1px solid rgba(34,211,238,0.35);">
+    <h3>💬 Ask AI Career Co-Pilot (Live Follow-Up Chat)</h3>
+    <p class="subtext" style="margin-bottom:12px;">Ask anything about your resume, salary negotiation, or mock interview answers.</p>
+    <div id="chat-box" style="max-height:260px; overflow-y:auto; background:rgba(3,7,18,0.6); padding:14px; border-radius:12px; margin-bottom:12px; display:flex; flex-direction:column; gap:10px;">
+        <div style="background:rgba(99,102,241,0.18); padding:10px 14px; border-radius:10px; font-size:14px;">🤖 <strong>AI Co-Pilot:</strong> Ask me anything about your resume or interview prep!</div>
+    </div>
+    <div style="display:flex; gap:10px;">
+        <input type="text" id="chat-input" placeholder="Type your question here..." onkeypress="if(event.key==='Enter'){event.preventDefault(); sendChat();}">
+        <button type="button" onclick="sendChat()" class="btn-primary" style="width:auto; padding:12px 22px;">Send ➤</button>
+    </div>
+</div>
+
+<script>
+async function sendChat() {
+    const input = document.getElementById('chat-input');
+    const box = document.getElementById('chat-box');
+    const msg = input.value.trim();
+    if (!msg) return;
+    box.innerHTML += `<div style="background:rgba(34,211,238,0.15); padding:10px 14px; border-radius:10px; align-self:flex-end; max-width:85%; font-size:14px;"><strong>You:</strong> ${msg}</div>`;
+    input.value = '';
+    const loadId = 'load-' + Date.now();
+    box.innerHTML += `<div id="${loadId}" style="background:rgba(99,102,241,0.18); padding:10px 14px; border-radius:10px; align-self:flex-start; font-size:14px;">⏳ AI is thinking...</div>`;
+    box.scrollTop = box.scrollHeight;
+    const res = await fetch('/chat', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({message: msg})
+    });
+    const data = await res.json();
+    document.getElementById(loadId)?.remove();
+    box.innerHTML += `<div style="background:rgba(99,102,241,0.18); padding:10px 14px; border-radius:10px; align-self:flex-start; max-width:85%; font-size:14px; white-space:pre-wrap;">🤖 <strong>AI:</strong> ${data.reply}</div>`;
+    box.scrollTop = box.scrollHeight;
+}
+</script>
+{% endblock %}
