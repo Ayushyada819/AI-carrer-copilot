@@ -40,7 +40,7 @@ def analyze_resume(resume_text, user_goal, job_desc="", provider="gemini"):
 
     if GEMINI_API_KEY and GEMINI_API_KEY != "YOUR_GEMINI_API_KEY":
         client = genai.Client(api_key=GEMINI_API_KEY)
-        res = client.models.generate_content(model="gemini-2.5-flash", contents=prompt)
+        res = client.models.generate_content(model="gemini-3.5-flash-lite", contents=prompt)
         content = res.text.strip()
         return json.loads(content[content.find("{"):content.rfind("}")+1])
 
@@ -84,9 +84,9 @@ def chat_with_ai(resume_text, user_goal, user_message, provider="gemini"):
     if GEMINI_API_KEY and GEMINI_API_KEY != "YOUR_GEMINI_API_KEY":
         client = genai.Client(api_key=GEMINI_API_KEY)
         res = client.models.generate_content(
-            model="gemini-2.5-flash",
+            model="gemini-3.5-flash-lite",
             contents=f"{system_prompt}\n\nUser Question: {user_message}"
         )
         return res.text.strip()
 
-    return "🔑 Real-Time AI Chat is ready! Please add your free GEMINI_API_KEY in Render Environment Variables to chat live with Gemini 2.5."
+    return "🔑 Real-Time AI Chat is ready! Please add your free GEMINI_API_KEY in Render Environment Variables to chat live with Gemini 3.5."
