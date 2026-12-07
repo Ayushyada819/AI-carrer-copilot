@@ -24,28 +24,36 @@ def call_gemini_with_fallback(prompt):
 
 def analyze_resume(resume_text, user_goal, job_desc="", provider="gemini", target_company=""):
     jd_section = f"\nTarget Job Description:\n{job_desc}" if job_desc else ""
-    company_name = target_company.strip() if target_company and target_company.strip() else "Top Tech Product Companies (FAANG/Unicorns)"
+    has_company = bool(target_company and target_company.strip())
     
+    if has_company:
+        company_instruction = f"Specifically target the company: {target_company.strip()}."
+        predicted_note = target_company.strip()
+    else:
+        company_instruction = "The user did NOT specify a target company. Analyze the existing projects and tech stack in their resume, PREDICT the top 3 real-world tech companies (e.g., Razorpay, Zomato, Atlassian, Uber, Stripe, etc.) that best match their existing projects, and tailor the flagship projects to upgrade them for those predicted companies."
+        predicted_note = "AI-Predicted Best-Fit Companies"
+
     prompt = f"""
-    You are a Principal Engineer & Hiring Architect at {company_name}.
-    Analyze this candidate's resume for the role: {user_goal} specifically tailored for {company_name}.{jd_section}
+    You are a Principal Engineer & Hiring Architect.
+    Analyze this candidate's resume for the role: {user_goal}. {company_instruction}{jd_section}
     
     Return ONLY valid JSON with exact keys:
-    "score" (integer 0-100 ATS & company-fit score),
-    "summary" (2-sentence sharp executive evaluation tailored to {company_name}),
+    "score" (integer 0-100 ATS & profile-fit score),
+    "predicted_companies" (list of 3 strings: either ["{predicted_note}"] if specified, or the top 3 best-fit companies predicted based on the projects found in the resume),
+    "summary" (2-sentence sharp executive evaluation mentioning their existing projects and fit for {predicted_note}),
     "skills" (list of matched skills),
-    "missing_skills" (list of missing keywords/skills required at {company_name}),
-    "company_projects" (list of 3 top-level, production-grade portfolio project objects tailored specifically to {company_name}'s real-world engineering challenges and tech stack. Each object MUST have:
+    "missing_skills" (list of missing keywords/skills to reach top-tier companies),
+    "company_projects" (list of 3 top-level, production-grade portfolio project objects tailored to {predicted_note} that build upon or elevate their current resume projects. Each object MUST have:
         "title" (string),
-        "why_this_company" (1 sentence explaining how it mirrors {company_name}'s real engineering problems),
-        "tech_stack" (list of technologies {company_name} uses),
+        "why_this_company" (1 sentence explaining how it connects their current skills/projects to {predicted_note}'s engineering problems),
+        "tech_stack" (list of technologies),
         "architecture_features" (list of 3 high-level system design features to implement),
         "resume_bullet" (1 metric-driven resume bullet point after building this project)
     ),
     "rewritten_bullets" (list of 3 weak lines from resume rewritten into high-impact ATS bullet points),
-    "roadmap" (list of 3 actionable 6-week milestones to crack {company_name}),
-    "interview_questions" (list of 3 deep technical/system-design questions asked at {company_name}),
-    "cover_letter" (a tailored 3-paragraph cover letter addressed to {company_name}).
+    "roadmap" (list of 3 actionable 6-week milestones),
+    "interview_questions" (list of 3 deep technical/system-design questions based on their resume projects),
+    "cover_letter" (a tailored 3-paragraph cover letter).
 
     Resume:
     {resume_text}
@@ -69,27 +77,24 @@ def analyze_resume(resume_text, user_goal, job_desc="", provider="gemini", targe
         return json.loads(content[content.find("{"):content.rfind("}")+1])
 
     return {
-        "score": 84,
-        "summary": f"Strong foundation for {user_goal} at {company_name}. Building high-scale domain projects will dramatically boost your shortlist chances.",
+        "score": 85,
+        "predicted_companies": [target_company.strip()] if has_company else ["Razorpay", "Zomato", "Atlassian"],
+        "summary": "Based on the projects in your resume, your profile aligns strongly with high-growth product companies.",
         "skills": ["Python", "Flask", "SQL", "Git"],
-        "missing_skills": ["Redis Caching", "Kafka / Event Streaming", "Docker & Kubernetes", "System Design"],
+        "missing_skills": ["Redis Caching", "Docker", "System Design"],
         "company_projects": [
             {
-                "title": f"High-Throughput Real-Time Engine for {company_name}",
-                "why_this_company": f"Directly solves low-latency distributed state management challenges faced by {company_name} at scale.",
-                "tech_stack": ["Python/FastAPI", "Redis", "Apache Kafka", "Docker", "PostgreSQL"],
-                "architecture_features": [
-                    "Implemented distributed rate-limiting and sub-50ms caching layer using Redis.",
-                    "Built asynchronous event-driven pipeline handling 10,000+ concurrent requests.",
-                    "Containerized microservices with automated CI/CD and health-check monitoring."
-                ],
-                "resume_bullet": f"Engineered a distributed event-driven backend inspired by {company_name}'s scale, achieving <45ms p99 latency under 10K concurrent requests."
+                "title": "Distributed Real-Time API & Analytics Engine",
+                "why_this_company": "Elevates your existing backend projects to production microservice scale.",
+                "tech_stack": ["Python", "Redis", "Docker", "PostgreSQL"],
+                "architecture_features": ["Sub-50ms caching layer", "Asynchronous task queue", "Containerized CI/CD"],
+                "resume_bullet": "Engineered a distributed backend achieving <45ms latency under 10K concurrent requests."
             }
         ],
         "rewritten_bullets": ["Architected scalable REST APIs reducing response latency by 35%."],
-        "roadmap": [f"Week 1-2: Build the flagship {company_name} domain project.", "Week 3-4: Master system design & caching.", "Week 5-6: Practice company-specific DSA & architecture interviews."],
-        "interview_questions": [f"How would you design a fault-tolerant core service for {company_name}?"],
-        "cover_letter": f"Dear {company_name} Hiring Team,\n\nI am excited to apply for the {user_goal} role...\n\nBest regards,\nCandidate"
+        "roadmap": ["Week 1-2: Upgrade flagship project architecture.", "Week 3-4: Add Docker & Cloud deployment.", "Week 5-6: System design prep."],
+        "interview_questions": ["Walk through the architecture of the main project listed on your resume."],
+        "cover_letter": "Dear Hiring Team,\n\nI am excited to apply for this engineering role...\n\nBest regards,\nCandidate"
     }
 
 def chat_with_ai(resume_text, user_goal, user_message, provider="gemini"):

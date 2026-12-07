@@ -3,7 +3,7 @@
 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; flex-wrap:wrap; gap:12px;">
     <div>
         <a href="/dashboard" class="btn-secondary" style="text-decoration:none; display:inline-block; margin-bottom:8px;">← Upload New Resume</a>
-        <h2 style="font-size:26px; font-weight:800;">🌐 AI Career Portal: <span style="color:#38bdf8;">{{ role }}</span> {% if company %}<span style="color:#c084fc;">@ {{ company }}</span>{% endif %}</h2>
+        <h2 style="font-size:26px; font-weight:800;">🌐 AI Career Portal: <span style="color:#38bdf8;">{{ role }}</span> {% if company %}<span style="color:#c084fc;">@ {{ company }}</span>{% elif result.get("predicted_companies") %}<span style="color:#c084fc;">• Best Fit: {{ result.get("predicted_companies") | join(", ") }}</span>{% endif %}</h2>
     </div>
     <button onclick="window.print()" class="btn-secondary">🖨️ Export / Print PDF</button>
 </div>
@@ -159,3 +159,4 @@ async function sendChat() {
 }
 </script>
 {% endblock %}
+
