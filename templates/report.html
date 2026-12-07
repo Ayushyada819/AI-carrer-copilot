@@ -3,14 +3,14 @@
 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; flex-wrap:wrap; gap:12px;">
     <div>
         <a href="/dashboard" class="btn-secondary" style="text-decoration:none; display:inline-block; margin-bottom:8px;">← Upload New Resume</a>
-        <h2 style="font-size:26px; font-weight:800;">🌐 AI Career Portal: <span style="color:#38bdf8;">{{ role }}</span></h2>
+        <h2 style="font-size:26px; font-weight:800;">🌐 AI Career Portal: <span style="color:#38bdf8;">{{ role }}</span> {% if company %}<span style="color:#c084fc;">@ {{ company }}</span>{% endif %}</h2>
     </div>
     <button onclick="window.print()" class="btn-secondary">🖨️ Export / Print PDF</button>
 </div>
 
-<!-- Website Navigation Tabs -->
 <div style="display:flex; gap:10px; overflow-x:auto; padding-bottom:12px; margin-bottom:20px; border-bottom:1px solid rgba(255,255,255,0.1);">
-    <button class="tab-btn active-tab" onclick="openTab(event, 'tab-overview')">📊 Overview & Score</button>
+    <button class="tab-btn active-tab" onclick="openTab(event, 'tab-projects')">🏗️ Top Company Projects</button>
+    <button class="tab-btn" onclick="openTab(event, 'tab-overview')">📊 ATS Score & Summary</button>
     <button class="tab-btn" onclick="openTab(event, 'tab-skills')">🎯 Skills & Rewriter</button>
     <button class="tab-btn" onclick="openTab(event, 'tab-roadmap')">🗺️ Roadmap & Interview</button>
     <button class="tab-btn" onclick="openTab(event, 'tab-letter')">✉️ Cover Letter</button>
@@ -26,8 +26,37 @@
 @keyframes fadeIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
 </style>
 
-<!-- Tab 1: Overview -->
-<div id="tab-overview" class="tab-panel active-panel">
+<div id="tab-projects" class="tab-panel active-panel">
+    <div style="margin-bottom:18px;">
+        <h3 style="font-size:20px; font-weight:700;">🚀 Flagship Engineering Projects Tailored for <span style="color:#22d3ee;">{{ company or 'Top Tech Companies' }}</span></h3>
+        <p class="subtext" style="margin-bottom:0;">Build these high-impact projects to match the exact engineering scale and tech stack of {{ company or 'your target company' }}.</p>
+    </div>
+    {% for proj in result.get('company_projects', []) %}
+    <div class="card" style="border-left: 4px solid #38bdf8;">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+            <h3 style="margin:0; font-size:19px; color:#38bdf8;">{{ loop.index }}. {{ proj.get('title') }}</h3>
+            <span style="background:rgba(168,85,247,0.18); color:#d8b4fe; padding:4px 12px; border-radius:20px; font-size:12px; font-weight:700;">High-Impact Portfolio Project</span>
+        </div>
+        <p style="margin-bottom:14px; font-size:14.5px; color:#e2e8f0;"><strong>🎯 Why {{ company or 'This Company' }} Loves This:</strong> {{ proj.get('why_this_company') }}</p>
+        <div style="margin-bottom:14px;">
+            <strong style="font-size:13px; color:#94a3b8; display:block; margin-bottom:6px;">⚙️ Recommended Tech Stack:</strong>
+            {% for tech in proj.get('tech_stack', []) %}<span class="badge badge-green">{{ tech }}</span>{% endfor %}
+        </div>
+        <div style="margin-bottom:14px;">
+            <strong style="font-size:13px; color:#94a3b8; display:block; margin-bottom:6px;">🏗️ System Architecture & Core Features:</strong>
+            <ul class="styled-list">{% for feat in proj.get('architecture_features', []) %}<li>{{ feat }}</li>{% endfor %}</ul>
+        </div>
+        <div style="background:rgba(3,7,18,0.85); padding:14px 16px; border-radius:12px; border:1px solid rgba(34,211,238,0.25);">
+            <strong style="font-size:12px; color:#22d3ee; text-transform:uppercase;">📝 Ready-to-Use Resume Bullet Point:</strong>
+            <p style="margin-top:4px; font-size:14px; color:#f8fafc;">"{{ proj.get('resume_bullet') }}"</p>
+        </div>
+    </div>
+    {% else %}
+    <div class="card"><p>Analyze a resume with a Target Company name to generate tailored flagship projects!</p></div>
+    {% endfor %}
+</div>
+
+<div id="tab-overview" class="tab-panel">
     <div class="card">
         <div class="score-hero">
             <div class="circular-chart" style="--score: {{ result.get('score', 75) }};">
@@ -45,7 +74,6 @@
     </div>
 </div>
 
-<!-- Tab 2: Skills & Bullet Rewriter -->
 <div id="tab-skills" class="tab-panel">
     <div class="grid-2">
         <div class="card">
@@ -65,7 +93,6 @@
     {% endif %}
 </div>
 
-<!-- Tab 3: Roadmap & Interview -->
 <div id="tab-roadmap" class="tab-panel">
     <div class="grid-2">
         <div class="card">
@@ -79,7 +106,6 @@
     </div>
 </div>
 
-<!-- Tab 4: Cover Letter -->
 <div id="tab-letter" class="tab-panel">
     <div class="card">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
@@ -90,15 +116,14 @@
     </div>
 </div>
 
-<!-- Tab 5: Live Chat -->
 <div id="tab-chat" class="tab-panel">
     <div class="card" style="border: 1px solid rgba(34,211,238,0.35);">
         <h3>💬 Live AI Career Coach</h3>
         <div id="chat-box" style="height:280px; overflow-y:auto; background:rgba(3,7,18,0.6); padding:14px; border-radius:12px; margin-bottom:12px; display:flex; flex-direction:column; gap:10px;">
-            <div style="background:rgba(99,102,241,0.18); padding:10px 14px; border-radius:10px; font-size:14px;">🤖 <strong>AI Co-Pilot:</strong> Ask me anything about your resume, salary negotiation, or mock interview answers!</div>
+            <div style="background:rgba(99,102,241,0.18); padding:10px 14px; border-radius:10px; font-size:14px;">🤖 <strong>AI Co-Pilot:</strong> Ask me how to build any of the {{ company or 'recommended' }} projects above!</div>
         </div>
         <div style="display:flex; gap:10px;">
-            <input type="text" id="chat-input" placeholder="Ask a follow-up question..." onkeypress="if(event.key==='Enter'){event.preventDefault(); sendChat();}">
+            <input type="text" id="chat-input" placeholder="e.g., Give me the folder structure for Project 1..." onkeypress="if(event.key==='Enter'){event.preventDefault(); sendChat();}">
             <button type="button" onclick="sendChat()" class="btn-primary" style="width:auto; padding:12px 22px;">Send ➤</button>
         </div>
     </div>
@@ -117,10 +142,10 @@ async function sendChat() {
     const box = document.getElementById('chat-box');
     const msg = input.value.trim();
     if (!msg) return;
-    box.innerHTML += `<div style="background:rgba(34,211,238,0.15); padding:10px 14px; border-radius:10px; align-self:flex-end; max-width:85%; font-size:14px;"><strong>You:</strong> ${msg}</div>`;
+    box.innerHTML += '<div style="background:rgba(34,211,238,0.15); padding:10px 14px; border-radius:10px; align-self:flex-end; max-width:85%; font-size:14px;"><strong>You:</strong> ' + msg + '</div>';
     input.value = '';
     const loadId = 'load-' + Date.now();
-    box.innerHTML += `<div id="${loadId}" style="background:rgba(99,102,241,0.18); padding:10px 14px; border-radius:10px; align-self:flex-start; font-size:14px;">⏳ AI is thinking...</div>`;
+    box.innerHTML += '<div id="' + loadId + '" style="background:rgba(99,102,241,0.18); padding:10px 14px; border-radius:10px; align-self:flex-start; font-size:14px;">⏳ AI is thinking...</div>';
     box.scrollTop = box.scrollHeight;
     const res = await fetch('/chat', {
         method: 'POST',
@@ -129,7 +154,7 @@ async function sendChat() {
     });
     const data = await res.json();
     document.getElementById(loadId)?.remove();
-    box.innerHTML += `<div style="background:rgba(99,102,241,0.18); padding:10px 14px; border-radius:10px; align-self:flex-start; max-width:85%; font-size:14px; white-space:pre-wrap;">🤖 <strong>AI:</strong> ${data.reply}</div>`;
+    box.innerHTML += '<div style="background:rgba(99,102,241,0.18); padding:10px 14px; border-radius:10px; align-self:flex-start; max-width:85%; font-size:14px; white-space:pre-wrap;">🤖 <strong>AI:</strong> ' + data.reply + '</div>';
     box.scrollTop = box.scrollHeight;
 }
 </script>

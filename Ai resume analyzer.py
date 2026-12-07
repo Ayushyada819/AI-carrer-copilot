@@ -50,6 +50,7 @@ def dashboard():
         return redirect("/login")
     if request.method == "POST":
         user_goal = request.form.get("role")
+        target_company = request.form.get("target_company", "")
         job_desc = request.form.get("job_desc", "")
         provider = request.form.get("provider", "gemini")
         resume_text = request.form.get("resume")
@@ -75,8 +76,9 @@ def dashboard():
             try:
                 session["last_resume"] = resume_text[:4000]
                 session["last_role"] = user_goal
+                session["last_company"] = target_company
                 session["last_provider"] = provider
-                result = analyze_resume(resume_text, user_goal, job_desc, provider)
+                result = analyze_resume(resume_text, user_goal, job_desc, provider, target_company)
                 db = SessionLocal()
                 user = db.query(models.User).filter_by(email=session["user"]).first()
                 if user:
@@ -102,7 +104,7 @@ def view_report(report_id):
     if not report:
         return redirect("/dashboard")
     parsed = json.loads(report.result)
-    return render_template("report.html", result=parsed, role=session.get("last_role", "Target Role"))
+    return render_template("report.html", result=parsed, role=session.get("last_role", "Target Role"), company=session.get("last_company", ""))
 
 @app.route("/chat", methods=["POST"])
 def chat():
