@@ -7,7 +7,7 @@ from openai import OpenAI
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "YOUR_GEMINI_API_KEY")
 OPENAI_API_KEY = os.environ.get("OPENAI_API_KEY", "YOUR_OPENAI_API_KEY")
 
-GEMINI_MODELS = ["gemini-3.5-flash-lite", "gemini-2.5-flash-lite", "gemini-2.5-flash"]
+GEMINI_MODELS = ["gemini-3.5-flash-lite", "gemini-3.5-flash"]
 
 def call_gemini_with_fallback(prompt):
     client = genai.Client(api_key=GEMINI_API_KEY)
