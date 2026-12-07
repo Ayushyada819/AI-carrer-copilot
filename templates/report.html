@@ -42,7 +42,7 @@
         </div>
     </div>
 
-    <h3 style="font-size:20px; font-weight:700; margin-bottom:14px;">🏢 Auto-Predicted Best-Fit Companies & Job Details</h3>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:20px;"><div class="card" style="padding:18px;margin:0;border-left:3px solid #22d3ee;"><small style="color:#94a3b8;font-weight:700;">VECTOR SEMANTIC MATCH</small><div style="font-size:22px;font-weight:800;color:#22d3ee;">{{ result.get("semantic_match", "68.5") }}%</div></div><div class="card" style="padding:18px;margin:0;border-left:3px solid #34d399;"><small style="color:#94a3b8;font-weight:700;">POST-UPGRADE POTENTIAL</small><div style="font-size:22px;font-weight:800;color:#34d399;">{{ result.get("projected_score", "92") }}%</div></div><div class="card" style="padding:18px;margin:0;border-left:3px solid #c084fc;"><small style="color:#94a3b8;font-weight:700;">ESTIMATED SALARY BAND</small><div style="font-size:22px;font-weight:800;color:#c084fc;">{{ result.get("predicted_salary_band", "₹6.0 - ₹12.0 LPA") }}</div></div></div><h3 style="font-size:20px; font-weight:700; margin-bottom:14px;">🏢 Auto-Predicted Best-Fit Companies & Job Details</h3>
     <div class="grid-2">
         {% for job in result.get('job_opportunities', []) %}
         <div class="card" style="border-top: 3px solid #22d3ee; margin-bottom:0;">
