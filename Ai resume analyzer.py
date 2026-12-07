@@ -91,14 +91,17 @@ def dashboard():
 @app.route("/chat", methods=["POST"])
 def chat():
     if "user" not in session:
-        return jsonify({"reply": "Unauthorized"}), 401
-    data = request.get_json()
-    msg = data.get("message", "")
-    resume_text = session.get("last_resume", "")
-    role = session.get("last_role", "Software Engineer")
-    provider = session.get("last_provider", "gemini")
-    reply = chat_with_ai(resume_text, role, msg, provider)
-    return jsonify({"reply": reply})
+        return jsonify({"reply": "Session expired. Please refresh and login again."})
+    try:
+        data = request.get_json()
+        msg = data.get("message", "")
+        resume_text = session.get("last_resume", "")
+        role = session.get("last_role", "Software Engineer")
+        provider = session.get("last_provider", "gemini")
+        reply = chat_with_ai(resume_text, role, msg, provider)
+        return jsonify({"reply": reply})
+    except Exception as e:
+        return jsonify({"reply": f"AI Error: {str(e)}"})
 
 @app.route("/history")
 def history():
@@ -141,3 +144,4 @@ def sitemap():
 
 if __name__ == "__main__":
     app.run(debug=True)
+

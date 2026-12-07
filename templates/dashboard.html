@@ -128,16 +128,17 @@
             if (!msg) return;
             box.innerHTML += `<div style="background:rgba(34,211,238,0.15); padding:10px 14px; border-radius:10px; align-self:flex-end; max-width:85%; font-size:14px;"><strong>You:</strong> ${msg}</div>`;
             input.value = '';
-            const res = await fetch('/chat', {
+            const loadId = 'load-' + Date.now(); box.innerHTML += `<div id='${loadId}' style='background:rgba(99,102,241,0.18); padding:10px 14px; border-radius:10px; align-self:flex-start; font-size:14px;'>⏳ AI is thinking...</div>`; box.scrollTop = box.scrollHeight; const res = await fetch('/chat', {
                 method: 'POST',
                 headers: {'Content-Type': 'application/json'},
                 body: JSON.stringify({message: msg})
             });
             const data = await res.json();
-            box.innerHTML += `<div style="background:rgba(99,102,241,0.18); padding:10px 14px; border-radius:10px; align-self:flex-start; max-width:85%; font-size:14px; white-space:pre-wrap;">🤖 <strong>AI:</strong> ${data.reply}</div>`;
+            document.getElementById(loadId)?.remove(); box.innerHTML += `<div style="background:rgba(99,102,241,0.18); padding:10px 14px; border-radius:10px; align-self:flex-start; max-width:85%; font-size:14px; white-space:pre-wrap;">🤖 <strong>AI:</strong> ${data.reply}</div>`;
             box.scrollTop = box.scrollHeight;
         }
         </script>
     {% endif %}
 {% endif %}
 {% endblock %}
+
