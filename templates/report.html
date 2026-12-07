@@ -1,82 +1,117 @@
 ﻿{% extends "base.html" %}
 {% block content %}
-<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:24px; flex-wrap:wrap; gap:12px;">
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; flex-wrap:wrap; gap:12px;">
     <div>
-        <a href="/dashboard" class="btn-secondary" style="text-decoration:none; display:inline-block; margin-bottom:10px;">← Analyze Another Resume</a>
-        <h2 style="font-size:28px; font-weight:800;">📊 AI Career Evaluation Report</h2>
-        <p class="subtext" style="margin-bottom:0;">Target Role: <strong style="color:#38bdf8;">{{ role }}</strong></p>
+        <a href="/dashboard" class="btn-secondary" style="text-decoration:none; display:inline-block; margin-bottom:8px;">← Upload New Resume</a>
+        <h2 style="font-size:26px; font-weight:800;">🌐 AI Career Portal: <span style="color:#38bdf8;">{{ role }}</span></h2>
     </div>
     <button onclick="window.print()" class="btn-secondary">🖨️ Export / Print PDF</button>
 </div>
 
-<div class="card">
-    <div class="score-hero">
-        <div class="circular-chart" style="--score: {{ result.get('score', 75) }};">
-            <div class="circular-inner">
-                <span>{{ result.get('score', 75) }}%</span>
-                <small>ATS Score</small>
+<!-- Website Navigation Tabs -->
+<div style="display:flex; gap:10px; overflow-x:auto; padding-bottom:12px; margin-bottom:20px; border-bottom:1px solid rgba(255,255,255,0.1);">
+    <button class="tab-btn active-tab" onclick="openTab(event, 'tab-overview')">📊 Overview & Score</button>
+    <button class="tab-btn" onclick="openTab(event, 'tab-skills')">🎯 Skills & Rewriter</button>
+    <button class="tab-btn" onclick="openTab(event, 'tab-roadmap')">🗺️ Roadmap & Interview</button>
+    <button class="tab-btn" onclick="openTab(event, 'tab-letter')">✉️ Cover Letter</button>
+    <button class="tab-btn" onclick="openTab(event, 'tab-chat')">💬 Live AI Coach</button>
+</div>
+
+<style>
+.tab-btn { background:rgba(15,23,42,0.8); color:#94a3b8; border:1px solid rgba(255,255,255,0.1); padding:10px 18px; border-radius:10px; font-weight:600; cursor:pointer; white-space:nowrap; transition:0.2s; }
+.tab-btn:hover { color:#fff; border-color:#38bdf8; }
+.active-tab { background:linear-gradient(135deg, #6366f1, #06b6d4) !important; color:#fff !important; border:none !important; box-shadow:0 0 18px rgba(99,102,241,0.4); }
+.tab-panel { display:none; }
+.tab-panel.active-panel { display:block; animation: fadeIn 0.3s ease; }
+@keyframes fadeIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
+</style>
+
+<!-- Tab 1: Overview -->
+<div id="tab-overview" class="tab-panel active-panel">
+    <div class="card">
+        <div class="score-hero">
+            <div class="circular-chart" style="--score: {{ result.get('score', 75) }};">
+                <div class="circular-inner">
+                    <span>{{ result.get('score', 75) }}%</span>
+                    <small>ATS Score</small>
+                </div>
+            </div>
+            <div>
+                <span style="background:rgba(34,211,238,0.15); color:#22d3ee; padding:4px 12px; border-radius:20px; font-size:12px; font-weight:700;">AI Evaluation Complete</span>
+                <h3 style="margin-top:10px; margin-bottom:8px;">Executive Profile Summary</h3>
+                <p style="font-size:15px;">{{ result.get('summary', '') }}</p>
             </div>
         </div>
-        <div>
-            <span style="background:rgba(34,211,238,0.15); color:#22d3ee; padding:4px 12px; border-radius:20px; font-size:12px; font-weight:700;">AI Evaluation Complete</span>
-            <h3 style="margin-top:10px; margin-bottom:8px;">Executive Profile Summary</h3>
-            <p style="font-size:15px;">{{ result.get('summary', '') }}</p>
+    </div>
+</div>
+
+<!-- Tab 2: Skills & Bullet Rewriter -->
+<div id="tab-skills" class="tab-panel">
+    <div class="grid-2">
+        <div class="card">
+            <h3>✅ Matched Strengths & Skills</h3>
+            <div>{% for s in result.get('skills', []) %}<span class="badge badge-green">✓ {{ s }}</span>{% endfor %}</div>
+        </div>
+        <div class="card">
+            <h3>⚠️ Missing Keywords to Add</h3>
+            <div>{% for m in result.get('missing_skills', []) %}<span class="badge badge-red">+ {{ m }}</span>{% endfor %}</div>
+        </div>
+    </div>
+    {% if result.get('rewritten_bullets') %}
+    <div class="card">
+        <h3>🪄 AI Bullet-Point Rewriter (Before → After)</h3>
+        <ul class="styled-list">{% for b in result.get('rewritten_bullets', []) %}<li>{{ b }}</li>{% endfor %}</ul>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Tab 3: Roadmap & Interview -->
+<div id="tab-roadmap" class="tab-panel">
+    <div class="grid-2">
+        <div class="card">
+            <h3>🗺️ 6-Week Actionable Roadmap</h3>
+            <ul class="styled-list">{% for r in result.get('roadmap', []) %}<li>{{ r }}</li>{% endfor %}</ul>
+        </div>
+        <div class="card">
+            <h3>🎯 Likely Technical Interview Questions</h3>
+            <ul class="styled-list">{% for q in result.get('interview_questions', []) %}<li>{{ q }}</li>{% endfor %}</ul>
         </div>
     </div>
 </div>
 
-<div class="grid-2">
+<!-- Tab 4: Cover Letter -->
+<div id="tab-letter" class="tab-panel">
     <div class="card">
-        <h3>✅ Matched Strengths & Skills</h3>
-        <div>{% for s in result.get('skills', []) %}<span class="badge badge-green">✓ {{ s }}</span>{% endfor %}</div>
-    </div>
-    <div class="card">
-        <h3>⚠️ Missing Keywords to Add</h3>
-        <div>{% for m in result.get('missing_skills', []) %}<span class="badge badge-red">+ {{ m }}</span>{% endfor %}</div>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+            <h3 style="margin:0;">✉️ Tailored AI Cover Letter</h3>
+            <button type="button" class="btn-secondary" onclick="navigator.clipboard.writeText(document.getElementById('cl').innerText); this.innerText='✅ Copied!';">📋 Copy Letter</button>
+        </div>
+        <pre id="cl" style="white-space:pre-wrap; font-family:inherit; background:rgba(3,7,18,0.85); padding:18px; border-radius:12px; border:1px solid rgba(255,255,255,0.08);">{{ result.get('cover_letter') }}</pre>
     </div>
 </div>
 
-{% if result.get('rewritten_bullets') %}
-<div class="card">
-    <h3>🪄 AI Bullet-Point Rewriter (Before → After)</h3>
-    <ul class="styled-list">{% for b in result.get('rewritten_bullets', []) %}<li>{{ b }}</li>{% endfor %}</ul>
-</div>
-{% endif %}
-
-<div class="grid-2">
-    <div class="card">
-        <h3>🗺️ 6-Week Actionable Roadmap</h3>
-        <ul class="styled-list">{% for r in result.get('roadmap', []) %}<li>{{ r }}</li>{% endfor %}</ul>
-    </div>
-    <div class="card">
-        <h3>🎯 Likely Technical Interview Questions</h3>
-        <ul class="styled-list">{% for q in result.get('interview_questions', []) %}<li>{{ q }}</li>{% endfor %}</ul>
-    </div>
-</div>
-
-{% if result.get('cover_letter') %}
-<div class="card">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
-        <h3 style="margin:0;">✉️ Tailored AI Cover Letter</h3>
-        <button type="button" class="btn-secondary" onclick="navigator.clipboard.writeText(document.getElementById('cl').innerText); this.innerText='✅ Copied!';">📋 Copy Letter</button>
-    </div>
-    <pre id="cl" style="white-space:pre-wrap; font-family:inherit; background:rgba(3,7,18,0.85); padding:18px; border-radius:12px; border:1px solid rgba(255,255,255,0.08);">{{ result.get('cover_letter') }}</pre>
-</div>
-{% endif %}
-
-<div class="card" style="border: 1px solid rgba(34,211,238,0.35);">
-    <h3>💬 Ask AI Career Co-Pilot (Live Follow-Up Chat)</h3>
-    <p class="subtext" style="margin-bottom:12px;">Ask anything about your resume, salary negotiation, or mock interview answers.</p>
-    <div id="chat-box" style="max-height:260px; overflow-y:auto; background:rgba(3,7,18,0.6); padding:14px; border-radius:12px; margin-bottom:12px; display:flex; flex-direction:column; gap:10px;">
-        <div style="background:rgba(99,102,241,0.18); padding:10px 14px; border-radius:10px; font-size:14px;">🤖 <strong>AI Co-Pilot:</strong> Ask me anything about your resume or interview prep!</div>
-    </div>
-    <div style="display:flex; gap:10px;">
-        <input type="text" id="chat-input" placeholder="Type your question here..." onkeypress="if(event.key==='Enter'){event.preventDefault(); sendChat();}">
-        <button type="button" onclick="sendChat()" class="btn-primary" style="width:auto; padding:12px 22px;">Send ➤</button>
+<!-- Tab 5: Live Chat -->
+<div id="tab-chat" class="tab-panel">
+    <div class="card" style="border: 1px solid rgba(34,211,238,0.35);">
+        <h3>💬 Live AI Career Coach</h3>
+        <div id="chat-box" style="height:280px; overflow-y:auto; background:rgba(3,7,18,0.6); padding:14px; border-radius:12px; margin-bottom:12px; display:flex; flex-direction:column; gap:10px;">
+            <div style="background:rgba(99,102,241,0.18); padding:10px 14px; border-radius:10px; font-size:14px;">🤖 <strong>AI Co-Pilot:</strong> Ask me anything about your resume, salary negotiation, or mock interview answers!</div>
+        </div>
+        <div style="display:flex; gap:10px;">
+            <input type="text" id="chat-input" placeholder="Ask a follow-up question..." onkeypress="if(event.key==='Enter'){event.preventDefault(); sendChat();}">
+            <button type="button" onclick="sendChat()" class="btn-primary" style="width:auto; padding:12px 22px;">Send ➤</button>
+        </div>
     </div>
 </div>
 
 <script>
+function openTab(evt, tabId) {
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active-panel'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active-tab'));
+    document.getElementById(tabId).classList.add('active-panel');
+    evt.currentTarget.classList.add('active-tab');
+}
+
 async function sendChat() {
     const input = document.getElementById('chat-input');
     const box = document.getElementById('chat-box');
