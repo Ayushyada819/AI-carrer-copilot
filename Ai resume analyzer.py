@@ -1,8 +1,8 @@
-﻿from flask import Flask, render_template, request, redirect, session, flash
+﻿from flask import Flask, render_template, request, redirect, session, flash, jsonify
 from werkzeug.security import generate_password_hash, check_password_hash
 from db import Base, engine, SessionLocal
 import models
-from Ai import analyze_resume
+from Ai import analyze_resume, chat_with_ai
 import PyPDF2
 import docx
 import json
@@ -52,6 +52,7 @@ def dashboard():
     if request.method == "POST":
         user_goal = request.form.get("role")
         job_desc = request.form.get("job_desc", "")
+        provider = request.form.get("provider", "gemini")
         resume_text = request.form.get("resume")
         file = request.files.get("file")
 
@@ -71,7 +72,10 @@ def dashboard():
 
         if resume_text and user_goal:
             try:
-                result = analyze_resume(resume_text, user_goal, job_desc)
+                session["last_resume"] = resume_text[:4000]
+                session["last_role"] = user_goal
+                session["last_provider"] = provider
+                result = analyze_resume(resume_text, user_goal, job_desc, provider)
                 db = SessionLocal()
                 user = db.query(models.User).filter_by(email=session["user"]).first()
                 if user:
@@ -83,6 +87,18 @@ def dashboard():
             result = {"error": "Please upload a file or paste your resume text."}
 
     return render_template("dashboard.html", user=session["user"], result=result)
+
+@app.route("/chat", methods=["POST"])
+def chat():
+    if "user" not in session:
+        return jsonify({"reply": "Unauthorized"}), 401
+    data = request.get_json()
+    msg = data.get("message", "")
+    resume_text = session.get("last_resume", "")
+    role = session.get("last_role", "Software Engineer")
+    provider = session.get("last_provider", "gemini")
+    reply = chat_with_ai(resume_text, role, msg, provider)
+    return jsonify({"reply": reply})
 
 @app.route("/history")
 def history():
@@ -105,11 +121,9 @@ def logout():
     session.pop("user", None)
     return redirect("/login")
 
-
 @app.route('/google26d901879b7be086.html')
 def google_verify():
     return 'google-site-verification: google26d901879b7be086.html'
-
 
 @app.route('/robots.txt')
 def robots():
@@ -119,7 +133,7 @@ def robots():
 def sitemap():
     xml = '''<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://sitemaps.org">
-  <url><loc>https://onrender.com</loc></url>
+  <url><loc>https://ai-carrer-copilot-3bsy.onrender.com/</loc></url>
   <url><loc>https://onrender.com</loc></url>
   <url><loc>https://onrender.com</loc></url>
 </urlset>'''
@@ -127,5 +141,3 @@ def sitemap():
 
 if __name__ == "__main__":
     app.run(debug=True)
-
-

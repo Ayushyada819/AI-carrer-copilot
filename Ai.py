@@ -1,49 +1,92 @@
 ﻿import os
 import json
 from google import genai
+from openai import OpenAI
 
-GEMINI_API_KEY = "YOUR_GEMINI_API_KEY"
+# अपनी API Keys यहाँ डालें या Render के Environment Variables में सेट करें
+GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "YOUR_GEMINI_API_KEY")
+OPENAI_API_KEY = os.environ.get("OPENAI_API_KEY", "YOUR_OPENAI_API_KEY")
 
-def analyze_resume(resume_text, user_goal, job_desc=""):
-    if GEMINI_API_KEY == "YOUR_GEMINI_API_KEY" or not GEMINI_API_KEY:
-        text_lower = resume_text.lower()
-        common_tech = ["python", "java", "sql", "html", "css", "javascript", "react", "flask", "git", "docker", "aws", "machine learning"]
-        found = [t.upper() for t in common_tech if t in text_lower]
-        if not found:
-            found = ["Communication", "Problem Solving", "Project Management"]
-        missing = [t.upper() for t in common_tech if t not in text_lower][:4]
-        score = min(92, max(55, 50 + len(found) * 6))
-        
-        return {
-            "score": score,
-            "summary": f"Strong potential for {user_goal}. Adding quantifiable achievements and missing cloud tools will boost ATS ranking.",
-            "skills": found,
-            "missing_skills": missing,
-            "resume_improvements": [
-                "Add measurable metrics (e.g., 'Improved API response time by 35%') instead of generic descriptions.",
-                f"Highlight hands-on projects directly relevant to {user_goal} at the top of your resume.",
-                "Include live GitHub repository links and deployed project URLs."
-            ],
-            "roadmap": [
-                f"Week 1-2: Build a production-grade {user_goal} project with authentication and cloud database.",
-                "Week 3-4: Learn Docker containerization and deploy your project on cloud.",
-                "Week 5-6: Solve role-specific technical problems and prepare system design case studies."
-            ],
-            "interview_questions": [
-                f"Walk me through the most complex project you built relevant to {user_goal}.",
-                "How do you handle database indexing, security, and error logging in production?",
-                "Describe a time you debugged a critical performance bottleneck."
-            ],
-            "cover_letter": f"Dear Hiring Manager,\n\nI am writing to express my strong interest in the {user_goal} position. With hands-on experience in {', '.join(found[:3])}, I have built and deployed scalable applications focused on clean architecture and performance.\n\nI am excited about the opportunity to bring my technical skills to your team.\n\nBest regards,\nCandidate"
-        }
-
-    client = genai.Client(api_key=GEMINI_API_KEY)
+def analyze_resume(resume_text, user_goal, job_desc="", provider="gemini"):
     jd_section = f"\nTarget Job Description:\n{job_desc}" if job_desc else ""
     prompt = f"""
-    You are an expert Technical Recruiter and ATS System. Evaluate this resume for the target role: {user_goal}.{jd_section}
-    Return ONLY valid JSON with exact keys: "score" (integer 0-100), "summary", "skills", "missing_skills", "resume_improvements", "roadmap", "interview_questions", "cover_letter".
-    Resume Text: {resume_text}
+    You are an elite Technical Recruiter & AI Career Architect. Analyze this resume for the role: {user_goal}.{jd_section}
+    Return ONLY valid JSON with exact keys:
+    "score" (integer 0-100),
+    "summary" (2-sentence sharp executive evaluation),
+    "skills" (list of matched skills),
+    "missing_skills" (list of missing keywords/skills),
+    "rewritten_bullets" (list of 3 weak lines from resume rewritten into high-impact, metric-driven ATS bullet points),
+    "roadmap" (list of 3 actionable 6-week milestones),
+    "interview_questions" (list of 3 deep technical interview questions),
+    "cover_letter" (a tailored 3-paragraph cover letter).
+
+    Resume:
+    {resume_text}
     """
-    response = client.models.generate_content(model="gemini-2.5-flash", contents=prompt)
-    content = response.text.strip()
-    return json.loads(content[content.find("{"):content.rfind("}")+1])
+
+    if provider == "openai" and OPENAI_API_KEY and OPENAI_API_KEY != "YOUR_OPENAI_API_KEY":
+        client = OpenAI(api_key=OPENAI_API_KEY)
+        res = client.chat.completions.create(
+            model="gpt-4o-mini",
+            temperature=0.3,
+            messages=[
+                {"role": "system", "content": "Output strictly valid JSON only."},
+                {"role": "user", "content": prompt}
+            ]
+        )
+        content = res.choices[0].message.content.strip()
+        return json.loads(content[content.find("{"):content.rfind("}")+1])
+
+    if GEMINI_API_KEY and GEMINI_API_KEY != "YOUR_GEMINI_API_KEY":
+        client = genai.Client(api_key=GEMINI_API_KEY)
+        res = client.models.generate_content(model="gemini-2.5-flash", contents=prompt)
+        content = res.text.strip()
+        return json.loads(content[content.find("{"):content.rfind("}")+1])
+
+    # Fallback Smart Mode (जब तक API Key सेट न हो)
+    return {
+        "score": 82,
+        "summary": f"⚠️ Demo Mode Active: Add your free GEMINI_API_KEY to unlock real-time deep AI analysis for {user_goal}.",
+        "skills": ["Python", "Flask", "SQL", "Git", "REST APIs"],
+        "missing_skills": ["Docker", "CI/CD", "Cloud Deployment", "System Design"],
+        "rewritten_bullets": [
+            "Before: Worked on backend APIs -> After: Engineered scalable REST APIs in Flask, reducing average response latency by 35%.",
+            "Before: Used SQL database -> After: Architected normalized cloud SQL schemas handling 10K+ records with indexed queries."
+        ],
+        "roadmap": [
+            f"Week 1-2: Master core production architecture for {user_goal}.",
+            "Week 3-4: Containerize apps with Docker and set up automated CI/CD.",
+            "Week 5-6: Practice system design and role-specific mock interviews."
+        ],
+        "interview_questions": [
+            f"How would you design a fault-tolerant backend architecture as a {user_goal}?",
+            "Explain how you optimize slow database queries under heavy concurrent load.",
+            "How do you secure user authentication and API endpoints in production?"
+        ],
+        "cover_letter": f"Dear Hiring Manager,\n\nI am excited to apply for the {user_goal} role. With strong hands-on experience in full-stack development and cloud databases, I thrive on building scalable, high-performance software.\n\nI look forward to discussing how I can contribute to your engineering team.\n\nBest regards,\nCandidate"
+    }
+
+def chat_with_ai(resume_text, user_goal, user_message, provider="gemini"):
+    system_prompt = f"You are an expert AI Career Coach (like ChatGPT/Gemini). The user is targeting the role '{user_goal}'. Answer concisely, practically, and use bullet points where helpful based on their resume:\n{resume_text[:3000]}"
+    
+    if provider == "openai" and OPENAI_API_KEY and OPENAI_API_KEY != "YOUR_OPENAI_API_KEY":
+        client = OpenAI(api_key=OPENAI_API_KEY)
+        res = client.chat.completions.create(
+            model="gpt-4o-mini",
+            messages=[
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_message}
+            ]
+        )
+        return res.choices[0].message.content.strip()
+
+    if GEMINI_API_KEY and GEMINI_API_KEY != "YOUR_GEMINI_API_KEY":
+        client = genai.Client(api_key=GEMINI_API_KEY)
+        res = client.models.generate_content(
+            model="gemini-2.5-flash",
+            contents=f"{system_prompt}\n\nUser Question: {user_message}"
+        )
+        return res.text.strip()
+
+    return "🔑 Real-Time AI Chat is ready! Please add your free GEMINI_API_KEY in Render Environment Variables to chat live with Gemini 2.5."
