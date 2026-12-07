@@ -186,6 +186,12 @@ def sitemap():
 </urlset>'''
     return xml, 200, {'Content-Type': 'application/xml'}
 
+
+@app.errorhandler(Exception)
+def handle_exception(e):
+    return f'<div style="background:#0f172a;color:#fca5a5;padding:30px;font-family:sans-serif;"><h2>⚠️ Application Error</h2><p>{str(e)}</p><a href="/dashboard" style="color:#38bdf8;">← Back to Dashboard</a></div>', 500
+
 if __name__ == "__main__":
     app.run(debug=True)
+
 
