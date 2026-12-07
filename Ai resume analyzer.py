@@ -26,37 +26,6 @@ def signup():
             return redirect("/signup")
         db.add(models.User(email=email, password=generate_password_hash(password)))
         db.commit()
-
-# 1. Ai resume analyzer.py को /report रूट के साथ पूरा अपडेट करें
-@'
-from flask import Flask, render_template, request, redirect, session, flash, jsonify
-from werkzeug.security import generate_password_hash, check_password_hash
-from db import Base, engine, SessionLocal
-import models
-from Ai import analyze_resume, chat_with_ai
-import PyPDF2
-import docx
-import json
-
-app = Flask(__name__)
-app.secret_key = "Ayush@25665"
-Base.metadata.create_all(bind=engine)
-
-@app.route("/")
-def home():
-    return redirect("/dashboard" if "user" in session else "/login")
-
-@app.route("/signup", methods=["GET", "POST"])
-def signup():
-    db = SessionLocal()
-    if request.method == "POST":
-        email = request.form.get("email")
-        password = request.form.get("password")
-        if db.query(models.User).filter_by(email=email).first():
-            flash("Account already exists. Please login.", "error")
-            return redirect("/signup")
-        db.add(models.User(email=email, password=generate_password_hash(password)))
-        db.commit()
         flash("Account created! Please login.", "success")
         return redirect("/login")
     return render_template("signup.html")
