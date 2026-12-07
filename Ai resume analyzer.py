@@ -137,6 +137,32 @@ def history():
         past_reports.append({"id": r.id, "resume": r.resume_text, "result": parsed})
     return render_template("history.html", reports=past_reports)
 
+
+@app.route("/delete_report/<int:report_id>", methods=["POST"])
+def delete_report(report_id):
+    if "user" not in session:
+        return redirect("/login")
+    db = SessionLocal()
+    user = db.query(models.User).filter_by(email=session["user"]).first()
+    report = db.query(models.Report).filter_by(id=report_id, user_id=user.id).first() if user else None
+    if report:
+        db.delete(report)
+        db.commit()
+        flash("Report deleted successfully.", "success")
+    return redirect("/history")
+
+@app.route("/clear_history", methods=["POST"])
+def clear_history():
+    if "user" not in session:
+        return redirect("/login")
+    db = SessionLocal()
+    user = db.query(models.User).filter_by(email=session["user"]).first()
+    if user:
+        db.query(models.Report).filter_by(user_id=user.id).delete()
+        db.commit()
+        flash("All history cleared successfully.", "success")
+    return redirect("/history")
+
 @app.route("/logout")
 def logout():
     session.pop("user", None)
@@ -162,3 +188,4 @@ def sitemap():
 
 if __name__ == "__main__":
     app.run(debug=True)
+

@@ -1,29 +1,54 @@
 ﻿{% extends "base.html" %}
 {% block content %}
-<div style="margin-bottom:24px;">
-    <h2 style="font-size:26px; font-weight:800;">🕒 Past Resume Evaluations</h2>
-    <p class="subtext">Review your previous ATS scores, roadmaps, and generated cover letters.</p>
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:24px; flex-wrap:wrap; gap:12px;">
+    <div>
+        <h2 style="font-size:26px; font-weight:800;">🕒 Past Resume Evaluations</h2>
+        <p class="subtext" style="margin-bottom:0;">Manage your saved ATS reports, company projects, and cover letters.</p>
+    </div>
+    {% if reports %}
+    <form method="POST" action="/clear_history" onsubmit="return confirm('Are you sure you want to delete ALL your evaluation history?');">
+        <button type="submit" class="btn-secondary" style="color:#f87171; border-color:rgba(239,68,68,0.35);">🧹 Clear All History</button>
+    </form>
+    {% endif %}
 </div>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        {% for category, message in messages %}
+            <div class="alert alert-{{ category }}">✅ {{ message }}</div>
+        {% endfor %}
+    {% endif %}
+{% endwith %}
+
 {% for r in reports %}
 <div class="card">
-    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #e2e8f0; padding-bottom:14px; margin-bottom:16px;">
-        <span style="background:#eef2ff; color:#4f46e5; padding:6px 14px; border-radius:20px; font-weight:800; font-size:14px;">ATS Score: {{ r.result.get('score', 'N/A') }}%</span>
-        <span style="font-size:13px; color:#64748b;">"{{ r.resume[:80] }}..."</span>
+    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid rgba(255,255,255,0.08); padding-bottom:14px; margin-bottom:16px; flex-wrap:wrap; gap:10px;">
+        <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+            <span style="background:rgba(99,102,241,0.18); color:#818cf8; padding:6px 14px; border-radius:20px; font-weight:800; font-size:13px;">ATS Score: {{ r.result.get('score', 'N/A') }}%</span>
+            <span style="font-size:13px; color:#94a3b8;">"{{ r.resume[:75] }}..."</span>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px;">
+            <a href="/report/{{ r.id }}" class="btn-secondary" style="text-decoration:none; padding:7px 14px;">👁️ Open Portal</a>
+            <form method="POST" action="/delete_report/{{ r.id }}" style="margin:0;" onsubmit="return confirm('Delete this report?');">
+                <button type="submit" class="btn-secondary" style="color:#f87171; border-color:rgba(239,68,68,0.3); padding:7px 14px;">🗑️ Delete</button>
+            </form>
+        </div>
     </div>
-    {% if r.result.get('summary') %}<p style="margin-bottom:16px; color:#334155;"><strong>Summary:</strong> {{ r.result.get('summary') }}</p>{% endif %}
+    {% if r.result.get('summary') %}<p style="margin-bottom:16px; font-size:14.5px;"><strong>Summary:</strong> {{ r.result.get('summary') }}</p>{% endif %}
     <div class="grid-2">
         <div>
-            <h4 style="margin-bottom:8px; font-size:14px;">✅ Matched Skills</h4>
+            <h4 style="margin-bottom:8px; font-size:14px; color:#34d399;">✅ Matched Skills</h4>
             {% for s in r.result.get('skills', []) %}<span class="badge badge-green">{{ s }}</span>{% endfor %}
         </div>
         <div>
-            <h4 style="margin-bottom:8px; font-size:14px;">⚠️ Missing Skills</h4>
+            <h4 style="margin-bottom:8px; font-size:14px; color:#f87171;">⚠️ Missing Skills</h4>
             {% for m in r.result.get('missing_skills', []) %}<span class="badge badge-red">{{ m }}</span>{% endfor %}
         </div>
     </div>
 </div>
 {% else %}
 <div class="card" style="text-align:center; padding:48px;">
+    <div style="font-size:40px; margin-bottom:12px;">📂</div>
     <h3>No Evaluations Yet</h3>
     <p class="subtext">Upload your first resume on the Analyzer dashboard to see your history here.</p>
     <a href="/dashboard" class="btn-primary" style="display:inline-block; width:auto; text-decoration:none;">Go to Analyzer →</a>
